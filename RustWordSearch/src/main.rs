@@ -1,6 +1,7 @@
 mod wordsearch;
-
+mod random_generator;
 use wordsearch::Wordsearch;
+use random_generator::generate_random_puzzle;
 
 
 fn main() {
@@ -22,7 +23,20 @@ fn process_input(input: &str) -> Result<wordsearch::PuzzleResponse, String>{
 
     match mode.trim(){
         "csv" => load_csv(contents).map(|puzzle| puzzle.to_response()),
-        "random" => Err("Random generation is not implemented yet.".to_string()),
+        "random" =>{
+            let values: Vec<usize> = contents
+                .lines()
+                .map(str::trim)
+                .map(str::parse::<usize>)
+                .collect::<Result<Vec<usize>, _>>()
+                .map_err(|_| "Invalid random generation parameters.")?;
+            if values.len() != 3{
+                return Err("Expected widht, height, and word count.".to_string());
+            }
+
+            generate_random_puzzle(values[0], values[1], values[2])
+            .map(|puzzle|puzzle.to_response())
+        }
         _ => Err("Unknown request type.".to_string()),
     }
 }
