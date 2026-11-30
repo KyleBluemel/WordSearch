@@ -6,6 +6,15 @@ type InputMode = "upload" | "paste" | "random";
 type MainTab = "create" | "solve";
 type ResultView = "puzzle" | "answers";
 
+const answerColors = [
+  "#dce8ff",
+  "#d9f3e5",
+  "#ffe8c9",
+  "#f3defa",
+  "#ffe0e2",
+  "#fff4c7",
+];
+
 type Puzzle = {
   width: number;
   height: number;
@@ -124,11 +133,16 @@ function App() {
   }
 
   function renderPuzzle(currentPuzzle: Puzzle, view: ResultView) {
-    const highlightedCells = new Map<string, number>();
+    const highlightedCells = new Map<string, number[]>();
 
     currentPuzzle.solution.forEach((positions, wordIndex) => {
       positions.forEach(([row, col]) => {
-        highlightedCells.set(`${row}-${col}`, wordIndex);
+        const key = `${row}-${col}`;
+        const existingWords = highlightedCells.get(key) ?? [];
+
+        if (!existingWords.includes(wordIndex)) {
+          highlightedCells.set(key, [...existingWords, wordIndex]);
+        }
       });
     });
 
@@ -183,13 +197,30 @@ function App() {
               >
                 {currentPuzzle.letters.flatMap((row, rowIndex) =>
                   row.split("").map((letter, colIndex) => {
-                    const wordIndex = highlightedCells.get(`${rowIndex}-${colIndex}`);
+                    const wordIndexes = highlightedCells.get(`${rowIndex}-${colIndex}`) ?? [];
+                    const colors = wordIndexes.map(index => answerColors[index % answerColors.length]);
+                    const background = colors.length === 2
+                      ? `linear-gradient(135deg, ${colors[0]} 0 50%, ${colors[1]} 50% 100%)`
+                      : colors.length > 2
+                        ? `conic-gradient(${colors.map((color, index) => {
+                            const start = index * 100 / colors.length;
+                            const end = (index + 1) * 100 / colors.length;
+                            return `${color} ${start}% ${end}%`;
+                          }).join(", ")})`
+                        : undefined;
 
                     return (
                       <div
-                        className={`letter-cell ${wordIndex !== undefined ? `answer-color-${wordIndex % 6}` : ""}`}
+                        className={`letter-cell ${
+                          wordIndexes.length === 1
+                            ? `answer-color-${wordIndexes[0] % answerColors.length}`
+                            : wordIndexes.length > 1
+                              ? "answer-overlap"
+                              : ""
+                        }`}
                         key={`${rowIndex}-${colIndex}`}
-                        title={wordIndex !== undefined ? currentPuzzle.words[wordIndex] : ""}
+                        style={background ? { background } : undefined}
+                        title={wordIndexes.map(index => currentPuzzle.words[index]).join(", ")}
                       >
                         {letter}
                       </div>
